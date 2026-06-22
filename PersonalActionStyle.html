@@ -1,0 +1,943 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>パーソナル・アクション・スタイル診断</title>
+<style>
+  :root {
+    --bg: #F7F8FC;
+    --card: #FFFFFF;
+    --border: #E2E6F0;
+    --primary: #2C4A8E;
+    --primary-light: #EEF2FA;
+    --accent: #E85D40;
+    --text: #1A2340;
+    --muted: #6B7594;
+    --promoter: #E85D40;
+    --supporter: #3BAF7C;
+    --controller: #2C4A8E;
+    --analyzer: #7B5EA7;
+    --radius: 12px;
+    --shadow: 0 2px 12px rgba(44,74,142,0.08);
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'Helvetica Neue', Arial, 'Hiragino Kaku Gothic ProN', 'Hiragino Sans', Meiryo, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    padding-bottom: 40px;
+  }
+
+  /* ===== HEADER ===== */
+  header {
+    background: var(--primary);
+    color: #fff;
+    padding: 20px 20px 16px;
+    text-align: center;
+  }
+  header h1 {
+    font-size: 18px;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    line-height: 1.4;
+  }
+  header p {
+    font-size: 12px;
+    opacity: 0.8;
+    margin-top: 4px;
+  }
+
+  /* ===== STEP TABS ===== */
+  .step-bar {
+    display: flex;
+    background: var(--primary);
+    padding: 0 16px 12px;
+    gap: 8px;
+  }
+  .step-btn {
+    flex: 1;
+    padding: 8px 4px;
+    border-radius: 8px;
+    border: none;
+    font-size: 11px;
+    font-weight: 600;
+    cursor: pointer;
+    background: rgba(255,255,255,0.15);
+    color: rgba(255,255,255,0.7);
+    transition: all 0.2s;
+  }
+  .step-btn.active {
+    background: #fff;
+    color: var(--primary);
+  }
+
+  /* ===== MAIN CONTENT ===== */
+  main { max-width: 600px; margin: 0 auto; padding: 16px; }
+
+  /* ===== SCREENS ===== */
+  .screen { display: none; }
+  .screen.visible { display: block; }
+
+  /* ===== INTRO ===== */
+  .intro-card {
+    background: var(--card);
+    border-radius: var(--radius);
+    padding: 24px 20px;
+    box-shadow: var(--shadow);
+    margin-bottom: 16px;
+  }
+  .intro-card h2 {
+    font-size: 16px;
+    font-weight: 700;
+    color: var(--primary);
+    margin-bottom: 10px;
+  }
+  .intro-card p {
+    font-size: 13px;
+    color: var(--muted);
+    line-height: 1.8;
+  }
+  .intro-example {
+    background: var(--primary-light);
+    border-radius: 8px;
+    padding: 12px;
+    margin-top: 12px;
+    font-size: 12px;
+    color: var(--text);
+    line-height: 1.7;
+  }
+  .scale-demo {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin-top: 10px;
+    font-size: 12px;
+  }
+  .scale-demo span { flex: 1; }
+  .scale-demo span:last-child { text-align: right; }
+  .demo-btns {
+    display: flex;
+    gap: 4px;
+  }
+  .demo-btn {
+    width: 36px; height: 36px;
+    border-radius: 50%;
+    border: 2px solid var(--border);
+    background: var(--card);
+    font-size: 13px;
+    font-weight: 700;
+    cursor: default;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .demo-btn.selected {
+    background: var(--primary);
+    border-color: var(--primary);
+    color: #fff;
+  }
+
+  /* ===== QUESTIONS ===== */
+  .progress-bar {
+    background: var(--border);
+    border-radius: 4px;
+    height: 6px;
+    margin-bottom: 16px;
+    overflow: hidden;
+  }
+  .progress-fill {
+    height: 100%;
+    background: linear-gradient(90deg, var(--primary), var(--accent));
+    border-radius: 4px;
+    transition: width 0.4s ease;
+  }
+  .progress-label {
+    font-size: 11px;
+    color: var(--muted);
+    text-align: right;
+    margin-bottom: 6px;
+  }
+
+  .question-card {
+    background: var(--card);
+    border-radius: var(--radius);
+    padding: 20px 16px;
+    box-shadow: var(--shadow);
+    margin-bottom: 12px;
+    animation: fadeIn 0.2s ease;
+  }
+  @keyframes fadeIn { from { opacity: 0.5; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
+
+  .q-number {
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--primary);
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    margin-bottom: 8px;
+  }
+  .q-scale {
+    display: flex;
+    justify-content: space-between;
+    font-size: 12px;
+    color: var(--muted);
+    margin-bottom: 12px;
+    line-height: 1.4;
+  }
+  .q-scale .left { max-width: 43%; }
+  .q-scale .right { max-width: 43%; text-align: right; }
+
+  .q-buttons {
+    display: flex;
+    gap: 8px;
+    justify-content: center;
+  }
+  .q-btn {
+    flex: 1;
+    max-width: 64px;
+    aspect-ratio: 1;
+    border-radius: 50%;
+    border: 2px solid var(--border);
+    background: var(--bg);
+    font-size: 16px;
+    font-weight: 700;
+    color: var(--muted);
+    cursor: pointer;
+    transition: all 0.18s;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .q-btn:hover { border-color: var(--primary); color: var(--primary); background: var(--primary-light); }
+  .q-btn.selected {
+    background: var(--primary);
+    border-color: var(--primary);
+    color: #fff;
+    transform: scale(1.08);
+  }
+
+  /* ===== ACTION BUTTONS ===== */
+  .btn-primary {
+    display: block;
+    width: 100%;
+    padding: 15px;
+    background: var(--primary);
+    color: #fff;
+    border: none;
+    border-radius: var(--radius);
+    font-size: 15px;
+    font-weight: 700;
+    cursor: pointer;
+    text-align: center;
+    margin-top: 12px;
+    transition: background 0.2s;
+    letter-spacing: 0.04em;
+  }
+  .btn-primary:hover { background: #1e3470; }
+  .btn-primary:disabled { background: var(--border); color: var(--muted); cursor: not-allowed; }
+  .btn-secondary {
+    display: block;
+    width: 100%;
+    padding: 12px;
+    background: transparent;
+    color: var(--primary);
+    border: 2px solid var(--primary);
+    border-radius: var(--radius);
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    text-align: center;
+    margin-top: 8px;
+  }
+
+  /* ===== RESULT ===== */
+  .result-header {
+    background: var(--card);
+    border-radius: var(--radius);
+    padding: 20px;
+    box-shadow: var(--shadow);
+    margin-bottom: 16px;
+    text-align: center;
+  }
+  .result-type-badge {
+    display: inline-block;
+    padding: 6px 16px;
+    border-radius: 20px;
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    margin-bottom: 8px;
+  }
+  .result-type-name {
+    font-size: 22px;
+    font-weight: 800;
+    margin-bottom: 6px;
+  }
+  .result-type-desc {
+    font-size: 13px;
+    color: var(--muted);
+    line-height: 1.7;
+    max-width: 400px;
+    margin: 0 auto;
+  }
+
+  /* ===== XY CHART ===== */
+  .chart-container {
+    background: var(--card);
+    border-radius: var(--radius);
+    padding: 20px 16px;
+    box-shadow: var(--shadow);
+    margin-bottom: 16px;
+  }
+  .chart-container h3 {
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    margin-bottom: 16px;
+    text-align: center;
+  }
+  .chart-wrap {
+    position: relative;
+    width: 100%;
+    max-width: 320px;
+    margin: 0 auto;
+  }
+  svg.chart { width: 100%; height: auto; display: block; }
+
+  /* ===== SCORES ===== */
+  .scores-card {
+    background: var(--card);
+    border-radius: var(--radius);
+    padding: 20px 16px;
+    box-shadow: var(--shadow);
+    margin-bottom: 16px;
+  }
+  .scores-card h3 {
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    margin-bottom: 14px;
+    text-align: center;
+  }
+  .score-row {
+    display: flex;
+    align-items: center;
+    margin-bottom: 8px;
+    gap: 10px;
+    font-size: 13px;
+  }
+  .score-label { width: 55px; font-weight: 600; color: var(--muted); }
+  .score-bar-wrap { flex: 1; background: var(--bg); border-radius: 4px; height: 8px; overflow: hidden; }
+  .score-bar { height: 100%; border-radius: 4px; transition: width 0.6s ease; }
+  .score-val { width: 28px; text-align: right; font-weight: 700; }
+  .xy-scores {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    margin-top: 14px;
+  }
+  .xy-box {
+    background: var(--primary-light);
+    border-radius: 8px;
+    padding: 12px;
+    text-align: center;
+  }
+  .xy-box .xy-label { font-size: 11px; color: var(--muted); margin-bottom: 4px; }
+  .xy-box .xy-value { font-size: 28px; font-weight: 800; color: var(--primary); }
+
+  /* ===== TYPE DETAIL ===== */
+  .type-detail {
+    background: var(--card);
+    border-radius: var(--radius);
+    padding: 20px 16px;
+    box-shadow: var(--shadow);
+    margin-bottom: 16px;
+  }
+  .type-detail h3 {
+    font-size: 14px;
+    font-weight: 700;
+    margin-bottom: 14px;
+  }
+  .trait-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+  .trait-item {
+    background: var(--bg);
+    border-radius: 8px;
+    padding: 10px 12px;
+    font-size: 12px;
+  }
+  .trait-item .trait-label {
+    font-size: 10px;
+    font-weight: 700;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 0.07em;
+    margin-bottom: 4px;
+  }
+  .trait-item .trait-value { line-height: 1.5; color: var(--text); }
+
+  /* ===== WARNING ===== */
+  .unanswered-msg {
+    background: #FFF3F0;
+    border: 1px solid #FECDC7;
+    border-radius: 8px;
+    padding: 12px 14px;
+    font-size: 13px;
+    color: #C0392B;
+    margin-bottom: 12px;
+    display: none;
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>パーソナル・アクション・スタイル診断</h1>
+  <p>Personal Action Style — 自分の行動タイプを知る</p>
+</header>
+
+<div class="step-bar">
+  <button class="step-btn active" id="tab0" onclick="goTab(0)">はじめに</button>
+  <button class="step-btn" id="tab1" onclick="goTab(1)">診断 (1-13)</button>
+  <button class="step-btn" id="tab2" onclick="goTab(2)">診断 (14-26)</button>
+  <button class="step-btn" id="tab3" onclick="goTab(3)">結果</button>
+</div>
+
+<main>
+
+<!-- ===== SCREEN 0: INTRO ===== -->
+<div class="screen visible" id="screen0">
+  <div class="intro-card">
+    <h2>診断の進め方</h2>
+    <p>
+      26問の設問に答えると、あなたのパーソナル・アクション・スタイルが<br>
+      <strong>X値（人的↔合理）</strong> と <strong>Y値（論理↔感情）</strong> の座標で表示されます。<br><br>
+      各設問に<strong>左の記述</strong>と<strong>右の記述</strong>があります。<br>
+      <strong>1</strong>に近いほど左、<strong>4</strong>に近いほど右に当てはまります。
+    </p>
+    <div class="intro-example">
+      <div style="font-size:11px;color:var(--muted);margin-bottom:8px;">例）</div>
+      <div class="scale-demo">
+        <span>非支配的である</span>
+        <div class="demo-btns">
+          <div class="demo-btn">1</div>
+          <div class="demo-btn">2</div>
+          <div class="demo-btn selected">3</div>
+          <div class="demo-btn">4</div>
+        </div>
+        <span>支配的である</span>
+      </div>
+      <div style="font-size:11px;color:var(--muted);margin-top:8px;">→「支配的だが、4ほどではない」ことを意味します</div>
+    </div>
+  </div>
+  <div class="intro-card">
+    <h2>4つのアクション・スタイル</h2>
+    <p style="margin-bottom:16px;">XY座標の象限で4タイプに分類されます。それぞれの特徴を確認してください：</p>
+
+    <!-- プロモーター -->
+    <div style="background:#FFF0EE;border-radius:10px;padding:14px;margin-bottom:10px;">
+      <div style="display:flex;align-items:center;gap:8px;margin-bottom:8px;">
+        <div style="background:var(--promoter);color:#fff;border-radius:6px;padding:3px 8px;font-size:10px;font-weight:700;">促進型</div>
+        <div style="font-size:15px;font-weight:800;color:var(--promoter);">プロモーター</div>
+        <div style="margin-left:auto;font-size:10px;color:var(--muted);">感情的・人的</div>
+      </div>
+      <ul style="list-style:none;padding:0;margin:0;display:flex;flex-direction:column;gap:4px;">
+        <li style="font-size:12px;color:var(--text);display:flex;gap:6px;"><span style="color:var(--promoter);flex-shrink:0;">◆</span>創造力が豊かでエネルギッシュ</li>
+        <li style="font-size:12px;color:var(--text);display:flex;gap:6px;"><span style="color:var(--promoter);flex-shrink:0;">◆</span>活気があり、場面を明るくする</li>
+        <li style="font-size:12px;color:var(--text);display:flex;gap:6px;"><span style="color:var(--promoter);flex-shrink:0;">◆</span>順応性が高い</li>
+        <li style="font-size:12px;color:var(--text);display:flex;gap:6px;"><span style="color:var(--promoter);flex-shrink:0;">◆</span>先見性がある</li>
+        <li style="font-size:12px;color:var(--text);display:flex;gap:6px;"><span style="color:var(--promoter);flex-shrink:0;">◆</span>社交的で影響力がある</li>
+      </ul>
+    </div>
+
+    <!-- サポーター -->
+    <div style="background:#F0F9F4;border-radius:10px;padding:14px;margin-bottom:10px;">
+      <div style="display:flex;align-items:center;gap:8px;margin-bottom:8px;">
+        <div style="background:var(--supporter);color:#fff;border-radius:6px;padding:3px 8px;font-size:10px;font-weight:700;">支援型</div>
+        <div style="font-size:15px;font-weight:800;color:var(--supporter);">サポーター</div>
+        <div style="margin-left:auto;font-size:10px;color:var(--muted);">感情的・合理</div>
+      </div>
+      <ul style="list-style:none;padding:0;margin:0;display:flex;flex-direction:column;gap:4px;">
+        <li style="font-size:12px;color:var(--text);display:flex;gap:6px;"><span style="color:var(--supporter);flex-shrink:0;">◆</span>協調性が高い</li>
+        <li style="font-size:12px;color:var(--text);display:flex;gap:6px;"><span style="color:var(--supporter);flex-shrink:0;">◆</span>温かく、穏やか</li>
+        <li style="font-size:12px;color:var(--text);display:flex;gap:6px;"><span style="color:var(--supporter);flex-shrink:0;">◆</span>感受性が高く、人の感情を感じ取り行動する</li>
+        <li style="font-size:12px;color:var(--text);display:flex;gap:6px;"><span style="color:var(--supporter);flex-shrink:0;">◆</span>人を援助することに達成感を感じる</li>
+        <li style="font-size:12px;color:var(--text);display:flex;gap:6px;"><span style="color:var(--supporter);flex-shrink:0;">◆</span>人から好かれる</li>
+      </ul>
+    </div>
+
+    <!-- コントローラー -->
+    <div style="background:#EEF2FA;border-radius:10px;padding:14px;margin-bottom:10px;">
+      <div style="display:flex;align-items:center;gap:8px;margin-bottom:8px;">
+        <div style="background:var(--controller);color:#fff;border-radius:6px;padding:3px 8px;font-size:10px;font-weight:700;">支配型</div>
+        <div style="font-size:15px;font-weight:800;color:var(--controller);">コントローラー</div>
+        <div style="margin-left:auto;font-size:10px;color:var(--muted);">論理的・人的</div>
+      </div>
+      <ul style="list-style:none;padding:0;margin:0;display:flex;flex-direction:column;gap:4px;">
+        <li style="font-size:12px;color:var(--text);display:flex;gap:6px;"><span style="color:var(--controller);flex-shrink:0;">◆</span>行動的で決断力がある</li>
+        <li style="font-size:12px;color:var(--text);display:flex;gap:6px;"><span style="color:var(--controller);flex-shrink:0;">◆</span>人を自分が思うところに動かす</li>
+        <li style="font-size:12px;color:var(--text);display:flex;gap:6px;"><span style="color:var(--controller);flex-shrink:0;">◆</span>自信を持って行動する</li>
+        <li style="font-size:12px;color:var(--text);display:flex;gap:6px;"><span style="color:var(--controller);flex-shrink:0;">◆</span>正義感が強い</li>
+        <li style="font-size:12px;color:var(--text);display:flex;gap:6px;"><span style="color:var(--controller);flex-shrink:0;">◆</span>目標達成志向が強い</li>
+        <li style="font-size:12px;color:var(--text);display:flex;gap:6px;"><span style="color:var(--controller);flex-shrink:0;">◆</span>決断や行動のペースが速い</li>
+      </ul>
+    </div>
+
+    <!-- アナライザー -->
+    <div style="background:#F5F0FA;border-radius:10px;padding:14px;">
+      <div style="display:flex;align-items:center;gap:8px;margin-bottom:8px;">
+        <div style="background:var(--analyzer);color:#fff;border-radius:6px;padding:3px 8px;font-size:10px;font-weight:700;">分析型</div>
+        <div style="font-size:15px;font-weight:800;color:var(--analyzer);">アナライザー</div>
+        <div style="margin-left:auto;font-size:10px;color:var(--muted);">論理的・合理</div>
+      </div>
+      <ul style="list-style:none;padding:0;margin:0;display:flex;flex-direction:column;gap:4px;">
+        <li style="font-size:12px;color:var(--text);display:flex;gap:6px;"><span style="color:var(--analyzer);flex-shrink:0;">◆</span>客観性が高い</li>
+        <li style="font-size:12px;color:var(--text);display:flex;gap:6px;"><span style="color:var(--analyzer);flex-shrink:0;">◆</span>慎重に物事を見つめる</li>
+        <li style="font-size:12px;color:var(--text);display:flex;gap:6px;"><span style="color:var(--analyzer);flex-shrink:0;">◆</span>冷静沈着</li>
+        <li style="font-size:12px;color:var(--text);display:flex;gap:6px;"><span style="color:var(--analyzer);flex-shrink:0;">◆</span>事実に基づき論理的に考える</li>
+        <li style="font-size:12px;color:var(--text);display:flex;gap:6px;"><span style="color:var(--analyzer);flex-shrink:0;">◆</span>粘り強くあきらめない</li>
+      </ul>
+    </div>
+  </div>
+  <button class="btn-primary" onclick="goTab(1)">診断を開始する →</button>
+</div>
+
+<!-- ===== SCREEN 1: Q1-13 ===== -->
+<div class="screen" id="screen1">
+  <div class="progress-label" id="prog1-label">設問 1-13 / 26</div>
+  <div class="progress-bar"><div class="progress-fill" id="prog1-fill" style="width:0%"></div></div>
+  <div id="questions-part1"></div>
+  <div class="unanswered-msg" id="warn1">⚠ 未回答の設問があります。すべてに答えてから次へ進んでください。</div>
+  <button class="btn-primary" onclick="nextPart()">次へ →</button>
+</div>
+
+<!-- ===== SCREEN 2: Q14-26 ===== -->
+<div class="screen" id="screen2">
+  <div class="progress-label" id="prog2-label">設問 14-26 / 26</div>
+  <div class="progress-bar"><div class="progress-fill" id="prog2-fill" style="width:0%"></div></div>
+  <div id="questions-part2"></div>
+  <div class="unanswered-msg" id="warn2">⚠ 未回答の設問があります。すべてに答えてから結果を見てください。</div>
+  <button class="btn-primary" onclick="showResult()">結果を見る →</button>
+  <button class="btn-secondary" onclick="goTab(1)">← 前に戻る</button>
+</div>
+
+<!-- ===== SCREEN 3: RESULT ===== -->
+<div class="screen" id="screen3">
+  <div class="result-header" id="result-header">
+    <div class="result-type-badge" id="result-badge">—</div>
+    <div class="result-type-name" id="result-name">—</div>
+    <div class="result-type-desc" id="result-desc">—</div>
+  </div>
+
+  <div class="chart-container">
+    <h3>XY座標グラフ</h3>
+    <div class="chart-wrap">
+      <svg class="chart" viewBox="0 0 320 320" xmlns="http://www.w3.org/2000/svg" id="xy-chart"></svg>
+    </div>
+  </div>
+
+  <div class="scores-card">
+    <h3>スコア詳細</h3>
+    <div class="score-row">
+      <span class="score-label">合計Ⅰ</span>
+      <div class="score-bar-wrap"><div class="score-bar" id="bar1" style="background:var(--primary)"></div></div>
+      <span class="score-val" id="val1">—</span>
+    </div>
+    <div class="score-row">
+      <span class="score-label">合計Ⅱ</span>
+      <div class="score-bar-wrap"><div class="score-bar" id="bar2" style="background:var(--primary)"></div></div>
+      <span class="score-val" id="val2">—</span>
+    </div>
+    <div class="score-row">
+      <span class="score-label">合計Ⅲ</span>
+      <div class="score-bar-wrap"><div class="score-bar" id="bar3" style="background:var(--accent)"></div></div>
+      <span class="score-val" id="val3">—</span>
+    </div>
+    <div class="score-row">
+      <span class="score-label">合計Ⅳ</span>
+      <div class="score-bar-wrap"><div class="score-bar" id="bar4" style="background:var(--accent)"></div></div>
+      <span class="score-val" id="val4">—</span>
+    </div>
+    <div class="xy-scores">
+      <div class="xy-box">
+        <div class="xy-label">X値（人的↔合理）</div>
+        <div class="xy-value" id="x-val">—</div>
+      </div>
+      <div class="xy-box">
+        <div class="xy-label">Y値（論理↔感情）</div>
+        <div class="xy-value" id="y-val">—</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="type-detail" id="type-detail"></div>
+
+  <button class="btn-secondary" onclick="resetAll()">🔄 最初からやり直す</button>
+</div>
+
+</main>
+
+<script>
+// ===== DATA =====
+const questions = [
+  { n:1,  left:"自信がありそうに見える",   right:"自信がなさそうに見える", group:"I"  },
+  { n:2,  left:"慎重である",               right:"積極的である",           group:"II" },
+  { n:3,  left:"話し好きである",           right:"無口である",             group:"IV" },
+  { n:4,  left:"非支配的である",           right:"支配的である",           group:"II" },
+  { n:5,  left:"主導権を握る",             right:"人に従う",               group:"I"  },
+  { n:6,  left:"率直である",               right:"非率直である",           group:"III"},
+  { n:7,  left:"感情を表に出す",           right:"感情を抑える",           group:"III"},
+  { n:8,  left:"言いたいことを言う",       right:"言うのをためらう",       group:"I"  },
+  { n:9,  left:"受け入れる",               right:"反発する",               group:"II" },
+  { n:10, left:"だらしない",               right:"きちんとしている",       group:"IV" },
+  { n:11, left:"社交的",                   right:"非社交的",               group:"I"  },
+  { n:12, left:"人の意見を聞く",           right:"自分の意見を言う",       group:"II" },
+  { n:13, left:"でしゃばり",               right:"ひっこみがち",           group:"I"  },
+  { n:14, left:"おとなしい",               right:"にぎやか",               group:"III"},
+  { n:15, left:"行動的",                   right:"思考的",                 group:"I"  },
+  { n:16, left:"協調的",                   right:"断定的",                 group:"II" },
+  { n:17, left:"感情をかくす",             right:"感情をあらわす",         group:"III"},
+  { n:18, left:"人間関係を大切にする",     right:"仕事の成果を大切にする", group:"IV" },
+  { n:19, left:"強引",                     right:"遠慮がち",               group:"I"  },
+  { n:20, left:"分析的",                   right:"衝動的",                 group:"III"},
+  { n:21, left:"外向的",                   right:"内向的",                 group:"I"  },
+  { n:22, left:"暖かい",                   right:"クール",                 group:"IV" },
+  { n:23, left:"間接的",                   right:"直接的",                 group:"II" },
+  { n:24, left:"人と距離をおく",           right:"人に近づく",             group:"III"},
+  { n:25, left:"情報を公表する",           right:"情報をしまっておく",     group:"I"  },
+  { n:26, left:"無口",                     right:"おしゃべり",             group:"II" },
+];
+
+// X lookup table: raw score (15-64) → X value
+function calcX(raw) {
+  const table = {
+    15:1.0, 16:1.0, 17:1.1, 18:1.1, 19:1.2,
+    20:1.3, 21:1.3, 22:1.4, 23:1.4, 24:1.5,
+    25:1.6, 26:1.6, 27:1.7, 28:1.8, 29:1.8,
+    30:1.9, 31:1.9, 32:2.0, 33:2.1, 34:2.1,
+    35:2.2, 36:2.3, 37:2.3, 38:2.4, 39:2.4,
+    40:2.5, 41:2.6, 42:2.6, 43:2.7, 44:2.8,
+    45:2.8, 46:2.9, 47:2.9, 48:3.0, 49:3.1,
+    50:3.1, 51:3.2, 52:3.3, 53:3.3, 54:3.4,
+    55:3.4, 56:3.5, 57:3.6, 58:3.6, 59:3.7,
+    60:3.8, 61:3.8, 62:3.9, 63:3.9, 64:4.0
+  };
+  return table[Math.min(Math.max(raw, 15), 64)] || 2.2;
+}
+
+function calcY(sumIII, sumIV) {
+  const raw = 20 + sumIII - sumIV;
+  return Math.round((raw / 10) * 10) / 10;
+}
+
+const typeData = {
+  promoter: {
+    name: "促進型：プロモーター",
+    badge: "PROMOTER",
+    color: "#E85D40",
+    bgColor: "#FFF0EE",
+    desc: "創造力豊かでエネルギッシュ。活気があり場面を明るくする。社交的で影響力があり、先見性がある。",
+    traits: {
+      "人との接し方": "明るく積極的に関わる・巻き込む",
+      "話すとき": "テンポ速い・直感的・印象重視",
+      "強み": "巻き込み力・行動力・影響力",
+      "課題": "継続力・計画性",
+      "ストレス時": "衝動的・楽観逃避",
+      "向いている役割": "営業・企画・広報",
+    }
+  },
+  supporter: {
+    name: "支援型：サポーター",
+    badge: "SUPPORTER",
+    color: "#3BAF7C",
+    bgColor: "#F0F9F4",
+    desc: "協調性が高く、温かく穏やか。感受性豊かで人を援助することに達成感を感じる。人から好かれる。",
+    traits: {
+      "人との接し方": "相手に合わせ支える",
+      "話すとき": "ゆっくり・丁寧・共感重視",
+      "強み": "安定性・信頼関係",
+      "課題": "主体性・自己主張",
+      "ストレス時": "過剰迎合・我慢",
+      "向いている役割": "サポート・調整・教育",
+    }
+  },
+  controller: {
+    name: "支配型：コントローラー",
+    badge: "CONTROLLER",
+    color: "#2C4A8E",
+    bgColor: "#EEF2FA",
+    desc: "行動的で決断力がある。自信を持って行動し、目標達成志向が強い。決断や行動のペースが速い。",
+    traits: {
+      "人との接し方": "主導権を握り指示する",
+      "話すとき": "結論先行・端的",
+      "強み": "決断力・推進力",
+      "課題": "傾聴・配慮",
+      "ストレス時": "攻撃的・支配強化",
+      "向いている役割": "管理職・指揮・統制",
+    }
+  },
+  analyzer: {
+    name: "分析型：アナライザー",
+    badge: "ANALYZER",
+    color: "#7B5EA7",
+    bgColor: "#F5F0FA",
+    desc: "客観性が高く慎重に物事を見つめる。冷静沈着で事実に基づき論理的に考え、粘り強い。",
+    traits: {
+      "人との接し方": "距離を保ち観察・分析する",
+      "話すとき": "論理的・順序立てて説明",
+      "強み": "分析力・精度・信頼性",
+      "課題": "決断力・柔軟性",
+      "ストレス時": "引きこもる・過度分析",
+      "向いている役割": "分析・研究・品質管理",
+    }
+  }
+};
+
+// ===== STATE =====
+const answers = {};
+
+// ===== RENDER QUESTIONS =====
+function renderQuestions(containerId, from, to) {
+  const container = document.getElementById(containerId);
+  container.innerHTML = '';
+  for (let i = from; i <= to; i++) {
+    const q = questions[i - 1];
+    const card = document.createElement('div');
+    card.className = 'question-card';
+    card.innerHTML = `
+      <div class="q-number">設問 (${q.n})</div>
+      <div class="q-scale">
+        <span class="left">${q.left}</span>
+        <span class="right">${q.right}</span>
+      </div>
+      <div class="q-buttons">
+        ${[1,2,3,4].map(v => `
+          <button class="q-btn${answers[q.n]===v?' selected':''}" 
+                  onclick="selectAnswer(${q.n},${v},this)">${v}</button>
+        `).join('')}
+      </div>
+    `;
+    container.appendChild(card);
+  }
+}
+
+function selectAnswer(qn, val, btn) {
+  answers[qn] = val;
+  const siblings = btn.parentElement.querySelectorAll('.q-btn');
+  siblings.forEach(b => b.classList.remove('selected'));
+  btn.classList.add('selected');
+  updateProgress();
+}
+
+function updateProgress() {
+  const part1 = questions.slice(0,13).filter(q => answers[q.n]).length;
+  const part2 = questions.slice(13,26).filter(q => answers[q.n]).length;
+  document.getElementById('prog1-fill').style.width = (part1/13*100) + '%';
+  document.getElementById('prog2-fill').style.width = (part2/13*100) + '%';
+  document.getElementById('prog1-label').textContent = `設問 1-13：${part1}/13 回答`;
+  document.getElementById('prog2-label').textContent = `設問 14-26：${part2}/13 回答`;
+}
+
+// ===== NAVIGATION =====
+function goTab(n) {
+  document.querySelectorAll('.screen').forEach((s,i) => s.classList.toggle('visible', i===n));
+  document.querySelectorAll('.step-btn').forEach((b,i) => b.classList.toggle('active', i===n));
+  window.scrollTo(0, 0);
+}
+
+function nextPart() {
+  const unanswered = questions.slice(0,13).filter(q => !answers[q.n]);
+  if (unanswered.length > 0) {
+    document.getElementById('warn1').style.display = 'block';
+    return;
+  }
+  document.getElementById('warn1').style.display = 'none';
+  goTab(2);
+}
+
+function showResult() {
+  const unanswered = questions.slice(13,26).filter(q => !answers[q.n]);
+  if (unanswered.length > 0) {
+    document.getElementById('warn2').style.display = 'block';
+    return;
+  }
+  document.getElementById('warn2').style.display = 'none';
+  computeAndDisplay();
+  goTab(3);
+}
+
+// ===== COMPUTE =====
+function computeAndDisplay() {
+  let sumI=0, sumII=0, sumIII=0, sumIV=0;
+  questions.forEach(q => {
+    const v = answers[q.n] || 0;
+    if (q.group === 'I')   sumI   += v;
+    if (q.group === 'II')  sumII  += v;
+    if (q.group === 'III') sumIII += v;
+    if (q.group === 'IV')  sumIV  += v;
+  });
+
+  const xRaw = 35 + sumI - sumII;
+  const xVal = calcX(xRaw);
+  const yVal = parseFloat(calcY(sumIII, sumIV).toFixed(1));
+
+  // Bar displays (max for I,II = 8*4=32; III=6*4=24; IV=4*4=16 ... actually:
+  // I: questions 1,5,8,11,13,15,19,21,25 = 9 questions max=36
+  // II: 2,4,9,12,16,23,26 = 7 questions max=28 → but wait, let me check
+  const maxI = questions.filter(q=>q.group==='I').length * 4;
+  const maxII = questions.filter(q=>q.group==='II').length * 4;
+  const maxIII = questions.filter(q=>q.group==='III').length * 4;
+  const maxIV = questions.filter(q=>q.group==='IV').length * 4;
+
+  document.getElementById('val1').textContent = sumI;
+  document.getElementById('val2').textContent = sumII;
+  document.getElementById('val3').textContent = sumIII;
+  document.getElementById('val4').textContent = sumIV;
+  document.getElementById('bar1').style.width = (sumI/maxI*100)+'%';
+  document.getElementById('bar2').style.width = (sumII/maxII*100)+'%';
+  document.getElementById('bar3').style.width = (sumIII/maxIII*100)+'%';
+  document.getElementById('bar4').style.width = (sumIV/maxIV*100)+'%';
+  document.getElementById('x-val').textContent = xVal.toFixed(1);
+  document.getElementById('y-val').textContent = yVal.toFixed(1);
+
+  // Type determination
+  // X軸: 小(1)=人的 → 大(4)=合理
+  // Y軸: 小(1)=論理 → 大(4)=感情
+  // 左上(低X,高Y) = 人的+感情 → 促進型(Promoter)
+  // 右上(高X,高Y) = 合理+感情 → 支援型(Supporter)
+  // 左下(低X,低Y) = 人的+論理 → 支配型(Controller)
+  // 右下(高X,低Y) = 合理+論理 → 分析型(Analyzer)
+
+  let type;
+  if (xVal <= 2.5 && yVal > 2.5)  type = 'promoter';
+  else if (xVal > 2.5 && yVal > 2.5) type = 'supporter';
+  else if (xVal <= 2.5 && yVal <= 2.5) type = 'controller';
+  else type = 'analyzer';
+
+  const td = typeData[type];
+
+  // Result header
+  const badge = document.getElementById('result-badge');
+  badge.textContent = td.badge;
+  badge.style.background = td.bgColor;
+  badge.style.color = td.color;
+  document.getElementById('result-name').textContent = td.name;
+  document.getElementById('result-name').style.color = td.color;
+  document.getElementById('result-desc').textContent = td.desc;
+
+  // Type detail
+  const detail = document.getElementById('type-detail');
+  detail.innerHTML = `
+    <h3 style="color:${td.color}">📋 ${td.name} の特徴</h3>
+    <div class="trait-grid">
+      ${Object.entries(td.traits).map(([k,v]) => `
+        <div class="trait-item">
+          <div class="trait-label">${k}</div>
+          <div class="trait-value">${v}</div>
+        </div>
+      `).join('')}
+    </div>
+  `;
+
+  // Draw chart
+  drawChart(xVal, yVal, td.color);
+}
+
+// ===== CHART =====
+function drawChart(xVal, yVal, dotColor) {
+  const svg = document.getElementById('xy-chart');
+  const W = 320, H = 320;
+  const pad = 40;
+  const chartW = W - pad*2, chartH = H - pad*2;
+
+  // Map 1-4 to pixel
+  const toX = v => pad + ((v - 1) / 3) * chartW;
+  const toY = v => pad + ((4 - v) / 3) * chartH;
+
+  let html = '';
+
+  // Quadrant backgrounds
+  const mid = 2.5;
+  const mx = toX(mid), my = toY(mid);
+
+  html += `<rect x="${pad}" y="${pad}" width="${mx-pad}" height="${my-pad}" fill="#FFF0EE" opacity="0.7"/>`;
+  html += `<rect x="${mx}" y="${pad}" width="${W-pad-mx}" height="${my-pad}" fill="#F5F0FA" opacity="0.7"/>`;
+  html += `<rect x="${pad}" y="${my}" width="${mx-pad}" height="${H-pad-my}" fill="#FFF0EE" opacity="0.4"/>`;
+  html += `<rect x="${mx}" y="${my}" width="${W-pad-mx}" height="${H-pad-my}" fill="#F5F0FA" opacity="0.4"/>`;
+
+  // Axes
+  html += `<line x1="${pad}" y1="${pad}" x2="${pad}" y2="${H-pad}" stroke="#CBD5E0" stroke-width="1"/>`;
+  html += `<line x1="${pad}" y1="${H-pad}" x2="${W-pad}" y2="${H-pad}" stroke="#CBD5E0" stroke-width="1"/>`;
+  // Center lines
+  html += `<line x1="${mx}" y1="${pad}" x2="${mx}" y2="${H-pad}" stroke="#CBD5E0" stroke-width="1" stroke-dasharray="4,4"/>`;
+  html += `<line x1="${pad}" y1="${my}" x2="${W-pad}" y2="${my}" stroke="#CBD5E0" stroke-width="1" stroke-dasharray="4,4"/>`;
+
+  // Grid ticks
+  for (let v = 1; v <= 4; v++) {
+    const gx = toX(v), gy = toY(v);
+    html += `<line x1="${gx}" y1="${H-pad}" x2="${gx}" y2="${H-pad+5}" stroke="#CBD5E0" stroke-width="1"/>`;
+    html += `<text x="${gx}" y="${H-pad+18}" text-anchor="middle" font-size="11" fill="#6B7594">${v}</text>`;
+    html += `<line x1="${pad-5}" y1="${gy}" x2="${pad}" y2="${gy}" stroke="#CBD5E0" stroke-width="1"/>`;
+    html += `<text x="${pad-8}" y="${gy+4}" text-anchor="end" font-size="11" fill="#6B7594">${v}</text>`;
+  }
+
+  // Axis labels
+  html += `<text x="${W/2}" y="${H-4}" text-anchor="middle" font-size="11" fill="#2C4A8E" font-weight="700">X値　人的 ← → 合理</text>`;
+  html += `<text x="12" y="${H/2}" text-anchor="middle" font-size="11" fill="#2C4A8E" font-weight="700" transform="rotate(-90,12,${H/2})">Y値　論理 ← → 感情</text>`;
+
+  // Quadrant labels
+  // X軸: 小=人的 → 大=合理 / Y軸: 小=論理 → 大=感情
+  // 左上(低X,高Y) = 人的+感情 → 促進型(Promoter)
+  // 右上(高X,高Y) = 合理+感情 → 支援型(Supporter)
+  // 左下(低X,低Y) = 人的+論理 → 支配型(Controller)
+  // 右下(高X,低Y) = 合理+論理 → 分析型(Analyzer)
+  const qlStyle = 'font-size="10" font-weight="700" opacity="0.7"';
+  html += `<text x="${(pad+mx)/2}" y="${(pad+my)/2-8}" text-anchor="middle" ${qlStyle} fill="#E85D40">促進型</text>`;
+  html += `<text x="${(pad+mx)/2}" y="${(pad+my)/2+6}" text-anchor="middle" font-size="9" fill="#E85D40" opacity="0.6">プロモーター</text>`;
+  html += `<text x="${(mx+W-pad)/2}" y="${(pad+my)/2-8}" text-anchor="middle" ${qlStyle} fill="#3BAF7C">支援型</text>`;
+  html += `<text x="${(mx+W-pad)/2}" y="${(pad+my)/2+6}" text-anchor="middle" font-size="9" fill="#3BAF7C" opacity="0.6">サポーター</text>`;
+  html += `<text x="${(pad+mx)/2}" y="${(my+H-pad)/2-8}" text-anchor="middle" ${qlStyle} fill="#2C4A8E">支配型</text>`;
+  html += `<text x="${(pad+mx)/2}" y="${(my+H-pad)/2+6}" text-anchor="middle" font-size="9" fill="#2C4A8E" opacity="0.6">コントローラー</text>`;
+  html += `<text x="${(mx+W-pad)/2}" y="${(my+H-pad)/2-8}" text-anchor="middle" ${qlStyle} fill="#7B5EA7">分析型</text>`;
+  html += `<text x="${(mx+W-pad)/2}" y="${(my+H-pad)/2+6}" text-anchor="middle" font-size="9" fill="#7B5EA7" opacity="0.6">アナライザー</text>`;
+
+  // Dot
+  const dx = toX(xVal), dy = toY(yVal);
+  // Crosshair
+  html += `<line x1="${dx}" y1="${pad}" x2="${dx}" y2="${H-pad}" stroke="${dotColor}" stroke-width="1" opacity="0.4" stroke-dasharray="3,3"/>`;
+  html += `<line x1="${pad}" y1="${dy}" x2="${W-pad}" y2="${dy}" stroke="${dotColor}" stroke-width="1" opacity="0.4" stroke-dasharray="3,3"/>`;
+  // Shadow/glow
+  html += `<circle cx="${dx}" cy="${dy}" r="16" fill="${dotColor}" opacity="0.15"/>`;
+  html += `<circle cx="${dx}" cy="${dy}" r="10" fill="${dotColor}" opacity="0.9"/>`;
+  html += `<circle cx="${dx}" cy="${dy}" r="4" fill="white"/>`;
+  // Coordinate label
+  html += `<rect x="${dx+13}" y="${dy-16}" width="70" height="22" rx="4" fill="${dotColor}" opacity="0.9"/>`;
+  html += `<text x="${dx+18}" y="${dy-1}" font-size="11" fill="white" font-weight="700">X=${xVal.toFixed(1)} Y=${yVal.toFixed(1)}</text>`;
+
+  svg.innerHTML = html;
+}
+
+// ===== RESET =====
+function resetAll() {
+  Object.keys(answers).forEach(k => delete answers[k]);
+  renderQuestions('questions-part1', 1, 13);
+  renderQuestions('questions-part2', 14, 26);
+  updateProgress();
+  document.getElementById('warn1').style.display = 'none';
+  document.getElementById('warn2').style.display = 'none';
+  goTab(0);
+}
+
+// ===== INIT =====
+renderQuestions('questions-part1', 1, 13);
+renderQuestions('questions-part2', 14, 26);
+</script>
+</body>
+</html>
